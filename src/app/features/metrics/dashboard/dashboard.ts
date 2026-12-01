@@ -2,10 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe, NgOptimizedImage } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, catchError, exhaustMap, filter, interval } from 'rxjs';
 import { AppShell } from '../../../shared/app-shell/app-shell';
 import { METRICS_API } from '../metrics.api';
 import { ExposureSeverity, PlantMetricsDashboardItem } from '../metrics.models';
 import { SAFETY_RULES } from './safety-rules';
+
+const REFRESH_MS = 10_000;
 
 function average(values: (number | null)[]): number | null {
   const present = values.filter((v): v is number => v !== null);
@@ -67,6 +71,37 @@ export class Dashboard {
 
   constructor() {
     this.load();
+
+    // Silent refresh while the tab is visible; a failed one keeps the last data and retries.
+    interval(REFRESH_MS)
+      .pipe(
+        filter(() => !document.hidden && this.state() !== 'loading'),
+        exhaustMap(() => this.api.getDashboard().pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((res) => this.refresh(res.items));
+  }
+
+  /** Applies new readings without overwriting a limit the user is editing. */
+  private refresh(next: PlantMetricsDashboardItem[]): void {
+    // A response that crosses a save may still carry the old limits.
+    if (this.savingId()) return;
+
+    const saved = seedDrafts(this.items());
+    const fresh = seedDrafts(next);
+    this.drafts.update((drafts) =>
+      Object.fromEntries(
+        Object.entries(fresh).map(([areaId, server]) => {
+          const draft = drafts[areaId];
+          const before = saved[areaId];
+          const keep = (field: 'co2' | 'noise') =>
+            draft && before && draft[field] !== before[field] ? draft[field] : server[field];
+          return [areaId, { co2: keep('co2'), noise: keep('noise') }];
+        }),
+      ),
+    );
+    this.items.set(next);
+    this.state.set('ready');
   }
 
   protected load(): void {
