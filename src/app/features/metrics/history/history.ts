@@ -3,7 +3,7 @@ import { DatePipe, NgOptimizedImage } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { catchError, filter, map, of, startWith, switchMap } from 'rxjs';
+import { EMPTY, catchError, exhaustMap, filter, map, of, startWith, switchMap, timer } from 'rxjs';
 import { AppShell } from '../../../shared/app-shell/app-shell';
 import { METRICS_API } from '../metrics.api';
 import { PlantHistoryResponse, PlantMetricsDashboardItem } from '../metrics.models';
@@ -13,6 +13,7 @@ type Period = '1h' | '6h' | '12h' | '24h';
 
 const PERIOD_HOURS: Record<Period, number> = { '1h': 1, '6h': 6, '12h': 12, '24h': 24 };
 const PAGE_SIZE = 5;
+const REFRESH_MS = 10_000;
 
 type Load<T> =
   | { status: 'loading' }
@@ -64,24 +65,18 @@ export class AlertsHistory {
     const areaId = this.areaId();
     if (!areaId) return null;
     this.reloadTick();
-    const to = Date.now();
-    const from = to - PERIOD_HOURS[this.period()] * 3_600_000;
-    return { areaId, from, to };
+    return { areaId, hours: PERIOD_HOURS[this.period()] };
   });
 
+  // Loads on every change of area/period, then refreshes silently while the tab is visible.
   private readonly result = toSignal(
     toObservable(this.request).pipe(
       filter((req) => req !== null),
-      switchMap((req) =>
-        this.api.getHistory(req.areaId, new Date(req.from).toISOString(), new Date(req.to).toISOString()).pipe(
-          map((data) => ({ req, load: { status: 'ready', data } as Load<PlantHistoryResponse> })),
-          catchError((error: unknown) =>
-            of({
-              req,
-              load: { status: 'error', message: historyError(error) } as Load<PlantHistoryResponse>,
-            }),
-          ),
-          startWith({ req, load: { status: 'loading' } as Load<PlantHistoryResponse> }),
+      switchMap(({ areaId, hours }) =>
+        timer(0, REFRESH_MS).pipe(
+          filter((tick) => tick === 0 || !document.hidden),
+          // exhaustMap: a slow response is not cancelled by the next tick.
+          exhaustMap((tick) => this.fetch(areaId, hours, tick > 0)),
         ),
       ),
     ),
@@ -103,11 +98,17 @@ export class AlertsHistory {
   protected readonly page = signal(0);
 
   constructor() {
+    let shown = '';
     effect(() => {
-      const load = this.result()?.load;
-      if (load?.status === 'ready') {
-        this.lastData.set(load.data);
-        this.page.set(0);
+      const result = this.result();
+      if (result?.load.status === 'ready') {
+        const { data } = result.load;
+        const key = `${result.req.areaId}|${result.req.to - result.req.from}`;
+        const lastPage = Math.max(0, Math.ceil(data.alerts.length / PAGE_SIZE) - 1);
+        this.lastData.set(data);
+        // A refresh keeps the reader on their page; a new area or period starts over.
+        this.page.update((page) => (key === shown ? Math.min(page, lastPage) : 0));
+        shown = key;
       }
     });
 
@@ -171,6 +172,26 @@ export class AlertsHistory {
       !d.presenceChanges.length
     );
   });
+
+  private fetch(areaId: string, hours: number, background: boolean) {
+    const to = Date.now();
+    const req = { areaId, from: to - hours * 3_600_000, to };
+    const response = this.api
+      .getHistory(areaId, new Date(req.from).toISOString(), new Date(req.to).toISOString())
+      .pipe(
+        map((data) => ({ req, load: { status: 'ready', data } as Load<PlantHistoryResponse> })),
+        // A failed background refresh keeps the last data on screen; the next tick retries.
+        catchError((error: unknown) =>
+          background
+            ? EMPTY
+            : of({ req, load: { status: 'error', message: historyError(error) } as Load<PlantHistoryResponse> }),
+        ),
+      );
+
+    return background
+      ? response
+      : response.pipe(startWith({ req, load: { status: 'loading' } as Load<PlantHistoryResponse> }));
+  }
 
   protected selectArea(areaId: string): void {
     this.router.navigate(['/metrics', areaId, 'history']);
