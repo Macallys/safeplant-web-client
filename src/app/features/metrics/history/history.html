@@ -178,8 +178,8 @@
                   <thead class="border-b border-[#e5eeff]">
                     <tr class="font-['Space_Grotesk'] font-bold text-[10px] leading-3 tracking-[0.5px] uppercase text-[#44474d]">
                       <th scope="col" class="px-3 py-4">Código de alerta</th>
-                      <th scope="col" class="px-3 py-4">Levantada (UTC)</th>
-                      <th scope="col" class="px-3 py-4">Retirada (UTC)</th>
+                      <th scope="col" class="px-3 py-4">Levantada (hora Perú)</th>
+                      <th scope="col" class="px-3 py-4">Retirada (hora Perú)</th>
                       <th scope="col" class="px-3 py-4">Duración</th>
                       <th scope="col" class="px-3 py-4 text-center">Estado</th>
                     </tr>
@@ -192,13 +192,13 @@
                       <tr class="border-t border-[#e5eeff] first:border-t-0" [class]="alert.withdrawnAt ? '' : 'bg-[rgba(255,218,214,0.2)]'">
                         <th scope="row" class="px-3 py-4 font-mono text-[15px] font-bold leading-5 text-[#001229]">{{ alert.id }}</th>
                         <td class="px-3 py-4">
-                          <p class="font-mono text-[13px] font-bold leading-4 text-[#001229]">{{ alert.raisedAt | date: 'HH:mm:ss' : 'UTC' }}</p>
-                          <p class="font-['Space_Grotesk'] font-bold text-[10px] leading-3 tracking-[0.6px] text-[#74777e]">{{ alert.raisedAt | date: 'dd/MM/yyyy' : 'UTC' }}</p>
+                          <p class="font-mono text-[13px] font-bold leading-4 text-[#001229]">{{ alert.raisedAt | date: 'HH:mm:ss' }}</p>
+                          <p class="font-['Space_Grotesk'] font-bold text-[10px] leading-3 tracking-[0.6px] text-[#74777e]">{{ alert.raisedAt | date: 'dd/MM/yyyy' }}</p>
                         </td>
                         <td class="px-3 py-4">
                           @if (alert.withdrawnAt) {
-                            <p class="font-mono text-[13px] font-bold leading-4 text-[#001229]">{{ alert.withdrawnAt | date: 'HH:mm:ss' : 'UTC' }}</p>
-                            <p class="font-['Space_Grotesk'] font-bold text-[10px] leading-3 tracking-[0.6px] text-[#74777e]">{{ alert.withdrawnAt | date: 'dd/MM/yyyy' : 'UTC' }}</p>
+                            <p class="font-mono text-[13px] font-bold leading-4 text-[#001229]">{{ alert.withdrawnAt | date: 'HH:mm:ss' }}</p>
+                            <p class="font-['Space_Grotesk'] font-bold text-[10px] leading-3 tracking-[0.6px] text-[#74777e]">{{ alert.withdrawnAt | date: 'dd/MM/yyyy' }}</p>
                           } @else {
                             <span class="text-[12px] text-[#44474d]">—</span>
                           }
@@ -287,7 +287,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <div>
                       <h3 class="font-['Space_Grotesk'] font-bold text-[15px] leading-5 text-[#001229]">Variación de CO₂</h3>
-                      <p class="font-['Space_Grotesk'] font-bold text-[10px] leading-3 tracking-[0.6px] uppercase text-[#74777e]">Eje Y: PPM · Eje X: hora UTC</p>
+                      <p class="font-['Space_Grotesk'] font-bold text-[10px] leading-3 tracking-[0.6px] uppercase text-[#74777e]">Eje Y: PPM · Eje X: hora Perú</p>
                     </div>
                     @if (co2Latest() !== null) {
                       <span class="rounded-[2px] bg-[#e5eeff] px-2 py-0.5 font-mono text-[10px] font-bold leading-3 tracking-[0.6px] text-[#001229] whitespace-nowrap">
@@ -316,7 +316,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <div>
                       <h3 class="font-['Space_Grotesk'] font-bold text-[15px] leading-5 text-[#001229]">Presión Acústica (dB)</h3>
-                      <p class="font-['Space_Grotesk'] font-bold text-[10px] leading-3 tracking-[0.6px] uppercase text-[#74777e]">Eje Y: decibeles · Eje X: hora UTC</p>
+                      <p class="font-['Space_Grotesk'] font-bold text-[10px] leading-3 tracking-[0.6px] uppercase text-[#74777e]">Eje Y: decibeles · Eje X: hora Perú</p>
                     </div>
                     @if (noiseLatest() !== null) {
                       <span class="rounded-[2px] bg-[#fef3c7] px-2 py-0.5 font-mono text-[10px] font-bold leading-3 tracking-[0.6px] text-[#78350f] whitespace-nowrap">
@@ -346,7 +346,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <div>
                       <h3 class="font-['Space_Grotesk'] font-bold text-[15px] leading-5 text-[#001229]">Presencia en la Zona</h3>
-                      <p class="font-['Space_Grotesk'] font-bold text-[10px] leading-3 tracking-[0.6px] uppercase text-[#74777e]">Eje Y: estado · Eje X: hora UTC</p>
+                      <p class="font-['Space_Grotesk'] font-bold text-[10px] leading-3 tracking-[0.6px] uppercase text-[#74777e]">Eje Y: estado · Eje X: hora Perú</p>
                     </div>
                     <span class="rounded-[2px] bg-[#cce5ff] px-2 py-0.5 font-mono text-[10px] font-bold leading-3 tracking-[0.6px] text-[#001d31] whitespace-nowrap">
                       {{ presenceDetections() }} detecciones<br />en el periodo

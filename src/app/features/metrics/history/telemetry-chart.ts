@@ -1,4 +1,5 @@
 import { Component, computed, input, signal } from '@angular/core';
+import { peruTime } from '../../../core/peru-time';
 
 export interface ChartPoint {
   t: number;
@@ -13,11 +14,6 @@ function niceStep(raw: number): number {
   const power = 10 ** Math.floor(Math.log10(raw));
   const unit = raw / power;
   return (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 5 ? 5 : 10) * power;
-}
-
-export function utcTime(t: number): string {
-  const d = new Date(t);
-  return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
 }
 
 @Component({
@@ -85,7 +81,7 @@ export class TelemetryChart {
     const span = this.to() - this.from();
     return Array.from({ length: count }, (_, i) => {
       const t = this.from() + (span * i) / (count - 1);
-      return { x: this.x(t), label: utcTime(t), anchor: i === 0 ? 'start' : i === count - 1 ? 'end' : 'middle' };
+      return { x: this.x(t), label: peruTime(t), anchor: i === 0 ? 'start' : i === count - 1 ? 'end' : 'middle' };
     });
   });
 
@@ -123,7 +119,7 @@ export class TelemetryChart {
     return this.unit() ? `${n} ${this.unit()}` : n;
   }
 
-  protected readonly time = utcTime;
+  protected readonly time = peruTime;
 
   protected onPointerMove(event: PointerEvent, svg: Element): void {
     const rect = svg.getBoundingClientRect();
